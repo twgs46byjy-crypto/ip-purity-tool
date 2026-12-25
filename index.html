@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>IP 纯净度工具站</title>
+<style>
+:root{--ink:#111;--bg:#fff3f6;--card:#fff;--rose:#f49ab4;--rose-soft:#ffe1ea;--rose-deep:#b3265a;--gold:#e9bd4a;--gold-soft:#fdf1cd;--gold-deep:#a87808;color-scheme:light}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:700 18px/1.55 "PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC",system-ui,sans-serif;-webkit-text-size-adjust:100%}
+main,header>div{max-width:820px;margin:auto;padding:0 16px}
+header{background:var(--rose);border-bottom:6px solid var(--gold);padding:22px 0}
+h1{font-size:clamp(30px,8vw,44px);line-height:1.2;font-weight:900;margin:0}
+h2{font-size:26px;line-height:1.3;font-weight:900;margin:0 0 14px}
+p{margin:0}
+.rule{background:var(--gold);border:3px solid var(--ink);border-radius:14px;padding:16px;margin:20px 0;font-size:clamp(20px,5.4vw,25px);line-height:1.45;font-weight:900}
+.rule small{display:block;font-size:17px}
+section{background:var(--card);border:2px solid var(--rose);border-radius:16px;padding:18px 16px;margin:0 0 20px}
+label.top{display:block;margin-bottom:8px}
+input[type=text],textarea{width:100%;font:inherit;font-size:20px;color:var(--ink);background:#fff;border:3px solid var(--gold-deep);border-radius:12px;padding:12px 14px}
+textarea{min-height:88px;resize:vertical;display:block}
+button,a.btn{font:inherit;font-weight:900;color:var(--ink);background:var(--rose);border:2px solid var(--ink);border-radius:12px;padding:10px 16px;min-height:50px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;text-align:center}
+button.gold,a.gold{background:var(--gold)}
+button.plain{background:#fff}
+button:hover,a.btn:hover{filter:brightness(1.05)}
+button:disabled,a.off{opacity:.45;cursor:not-allowed}
+:focus-visible{outline:4px solid var(--rose-deep);outline-offset:2px}
+.row{display:flex;gap:10px;margin-top:12px;flex-wrap:wrap}
+.row>*{flex:1 1 140px}
+.msg{margin-top:12px;border-radius:12px;padding:12px 14px;border:2px solid}
+.err{background:#ffe0e0;border-color:#c11d1d}
+.warn{background:var(--gold-soft);border-color:var(--gold-deep)}
+.cur{margin-top:14px;background:var(--rose-soft);border-radius:12px;padding:14px}
+.cur output{display:block;font-size:clamp(28px,8.5vw,40px);line-height:1.2;font-weight:900;overflow-wrap:anywhere}
+.sites{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));margin-top:14px}
+.site{border:2px solid var(--gold);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:6px}
+.site h3{margin:0;font-size:22px;font-weight:900}
+.site p{flex:1;font-size:17px}
+.site .row{margin-top:6px}
+fieldset{border:0;border-top:2px solid var(--rose-soft);margin:0;padding:16px 0 18px;min-width:0}
+legend{font-size:20px;font-weight:900;padding:0;float:left;width:100%}
+legend+*{clear:both}
+.hint{font-size:16px;font-weight:600;margin:2px 0 10px}
+.opts{display:flex;flex-wrap:wrap;gap:10px}
+.opts label{position:relative;flex:1 1 auto;min-height:50px;display:flex;align-items:center;justify-content:center;gap:6px;border:2px solid var(--rose);border-radius:12px;padding:8px 14px;cursor:pointer;text-align:center}
+.opts input{accent-color:var(--rose-deep);width:20px;height:20px;margin:0;flex:none}
+.opts label:has(input:checked){background:var(--gold);border-color:var(--ink)}
+.opts label:focus-within{outline:3px solid var(--rose-deep)}
+.score{position:sticky;bottom:8px;border:3px solid var(--ink);border-radius:14px;padding:10px 16px;display:flex;align-items:center;gap:16px;background:#fff}
+.score b{font-size:44px;line-height:1;font-weight:900;font-variant-numeric:tabular-nums}
+.score span{font-size:21px;font-weight:900;line-height:1.3}
+.keep{background:#c9efcf}.care{background:var(--gold)}.drop{background:#ffb0b0}
+ul{margin:14px 0 0;padding-left:1.3em}
+#list{list-style:none;padding:0;display:grid;gap:12px}
+#list li{border:2px solid var(--gold);border-radius:14px;padding:14px;display:grid;grid-template-columns:1fr auto;gap:4px 12px;align-items:start}
+#list strong{font-size:22px;font-weight:900;overflow-wrap:anywhere}
+#list .note{grid-column:1/-1;white-space:pre-wrap;overflow-wrap:anywhere}
+#list .meta{font-size:16px}
+.tag{justify-self:end;border-radius:10px;padding:4px 10px;font-weight:900}
+#list button{grid-column:1/-1;justify-self:end}
+footer{text-align:center;padding:0 16px 32px;font-size:16px}
+</style>
+</head>
+<body>
+<header><div><h1>IP 纯净度工具站</h1></div></header>
+<main>
+<div class="rule" role="note"><small>第一原则</small>先看类型是不是家庭住宅，再看分数；机房 IP 分数再高也不能养支付/广告账号。</div>
+<noscript><p class="msg err">网页脚本没有运行，工具无法使用。请用 Chrome、Edge 或 Safari 浏览器打开本文件，不要用文件预览或聊天软件内置窗口。</p></noscript>
+
+<section>
+<h2>1. 输入 IP 或网段</h2>
+<form id="form" novalidate>
+<label class="top" for="ip">粘贴一个 IP 地址，或 /24 网段</label>
+<input id="ip" type="text" placeholder="例如 183.110.26.0/24" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="err">
+<div class="row"><button class="gold" type="submit">识别</button></div>
+</form>
+<p id="err" class="msg err" role="alert" hidden></p>
+<div id="cur" class="cur" hidden>
+<p id="kind"></p><output id="curIp"></output>
+<div class="row"><button type="button" class="copy">复制 IP</button></div>
+</div>
+<p id="tip" class="msg warn" hidden></p>
+</section>
+
+<section>
+<h2>2. 一键检测</h2>
+<p id="need">先在上面识别 IP，检测按钮才能使用。</p>
+<div class="row"><button id="all" class="gold" type="button" disabled>一键打开全部 4 个检测站</button></div>
+<p id="popup" class="msg warn" role="status" hidden></p>
+<div id="sites" class="sites"></div>
+<h3 style="margin:20px 0 0;font-size:21px">账号可用性</h3>
+<p class="hint">这两个页面检测你当前上网用的出口 IP，请先连上要测的 IP 再打开。</p>
+<div class="row">
+<a class="btn" id="claude" href="https://ip.net.coffee/claude" target="_blank" rel="noopener noreferrer">Claude 可用性</a>
+<a class="btn" id="gpt" href="https://ip.net.coffee/gpt" target="_blank" rel="noopener noreferrer">GPT 可用性</a>
+</div>
+</section>
+
+<section>
+<h2>3. 自检评分表</h2>
+<p class="hint">对照检测站的结果逐项选择。查不到就选「不确定」，不要猜。</p>
+<div id="qs"></div>
+<div id="score" class="score" aria-live="polite"><b id="num">0</b><span id="verdict"></span></div>
+<ul id="why"></ul>
+<div class="row"><button id="reset" class="plain" type="button">清空评分</button></div>
+</section>
+
+<section>
+<h2>4. 检测记录</h2>
+<label class="top" for="note">备注（选填）</label>
+<textarea id="note" maxlength="500" placeholder="例如：卖家、价格、到期日、用在哪个账号"></textarea>
+<div class="row"><button id="save" class="gold" type="button">保存这次检测</button></div>
+<p id="saveMsg" class="msg" role="status" hidden></p>
+<p id="empty" style="margin-top:16px">还没有记录。识别 IP 并选完评分表后，就能保存。</p>
+<ul id="list"></ul>
+</section>
+</main>
+<footer>本页不收集、不上传任何数据，记录只存在你这台设备的浏览器里。点开检测站后，该网站会看到你查询的 IP。</footer>
+
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+
+/* ---------- 1. 识别 IP ---------- */
+const RANGE_TIP = '.1 只代表整段性质，买到后分配的具体 IP 必须单独复测黑名单和欺诈分';
+
+function isReserved([a, b, c]) {
+  return a === 0 || a === 10 || a === 127 || a >= 224 ||
+    (a === 100 && b >= 64 && b <= 127) || (a === 169 && b === 254) ||
+    (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) ||
+    (a === 192 && b === 0 && (c === 0 || c === 2)) || (a === 198 && (b === 18 || b === 19)) ||
+    (a === 198 && b === 51 && c === 100) || (a === 203 && b === 0 && c === 113);
+}
+
+function parseInput(raw) {
+  // NFKC 把全角数字、斜杠、句点转成半角
+  const s = raw.normalize('NFKC').replace(/。/g, '.').replace(/[\s\u200b\ufeff]+/g, '');
+  if (!s) return { error: '请先粘贴一个 IP 地址或 /24 网段。' };
+  if (/^[0-9a-f:]*:[0-9a-f:]*:[0-9a-f:.]*(\/\d+)?$/i.test(s)) return { error: '暂不支持 IPv6，请输入 IPv4 地址，例如 183.110.26.1。' };
+  if (/^[\d.]+:\d+$/.test(s)) return { error: '请去掉冒号和端口号，只保留 IP 地址。' };
+  const m = s.match(/^(\d+)\.(\d+)\.(\d+)\.(\d+)(?:\/(\d+))?$/);
+  if (!m) return { error: '格式不对。请输入单个 IP（如 183.110.26.5）或 /24 网段（如 183.110.26.0/24）。' };
+  const p = m.slice(1, 5);
+  if (p.some(x => x.length > 3 || +x > 255)) return { error: 'IP 地址每一段只能是 0 到 255，请检查数字。' };
+  if (p.some(x => x.length > 1 && x[0] === '0')) return { error: 'IP 地址每一段的数字前面不能多写 0，请检查。' };
+  if (m[5] !== undefined && m[5] !== '24') return { error: '网段只支持 /24，例如 183.110.26.0/24。' };
+  const n = p.map(Number);
+  if (isReserved(n)) return { error: '这是内网或保留地址，不是公网 IP，查不到纯净度。请输入卖家给你的公网 IP。' };
+  const base = n.slice(0, 3).join('.');
+  if (m[5]) return { ip: base + '.1', range: base + '.0/24' };
+  return { ip: n.join('.'), range: '' };
+}
+
+/* ---------- 2. 检测站 ---------- */
+const SITES = [
+  { name: 'ip.net.coffee', url: ip => 'https://ip.net.coffee/ip/' + ip, takesIp: true, see: '看家庭住宅还是机房、纯净度分数、黑名单' },
+  { name: 'Ping0', url: () => 'https://ping0.cc/', see: '看原生 IP、共享人数' },
+  { name: 'IPQualityScore', url: () => 'https://www.ipqualityscore.com/ip-reputation-check', see: '看 Proxy/VPN 标记、欺诈分' },
+  { name: 'Scamalytics', url: ip => 'https://scamalytics.com/ip/' + ip, takesIp: true, see: '看欺诈分' }
+];
+let current = null, lastKey = '';
+
+function renderSites() {
+  $('sites').replaceChildren(...SITES.map(s => {
+    const box = el('div', 'site');
+    box.append(el('h3', '', s.name), el('p', '', s.see + (s.takesIp ? '' : '。打开后需要自己粘贴 IP')));
+    const row = el('div', 'row'), a = el('a', 'btn' + (current ? '' : ' off'), '打开检测');
+    a.dataset.site = s.name;
+    a.setAttribute('aria-label', '打开 ' + s.name + ' 检测');
+    if (current) { a.href = s.url(current.ip); a.target = '_blank'; a.rel = 'noopener noreferrer'; }
+    else a.setAttribute('aria-disabled', 'true');
+    row.append(a);
+    if (!s.takesIp) { const b = el('button', 'copy gold', '复制 IP'); b.type = 'button'; b.disabled = !current; row.append(b); }
+    box.append(row);
+    return box;
+  }));
+  $('all').disabled = !current;
+  $('need').hidden = !!current;
+}
+
+async function copyIp() {
+  const ip = current.ip;
+  try { await navigator.clipboard.writeText(ip); return true; } catch (e) { /* 用旧方法再试 */ }
+  const t = el('textarea'); t.value = ip; t.readOnly = true; t.style.cssText = 'position:fixed;top:0;opacity:0';
+  document.body.append(t); t.select();
+  let ok = false; try { ok = document.execCommand('copy'); } catch (e) { /* 不支持 */ }
+  t.remove(); return ok;
+}
+document.addEventListener('click', async e => {
+  const b = e.target.closest('.copy');
+  if (!b || !current) return;
+  if (await copyIp()) { b.textContent = '已复制'; setTimeout(() => b.textContent = '复制 IP', 1500); }
+  else prompt('浏览器不允许自动复制，请长按下面的 IP 手动复制：', current.ip);
+});
+$('all').onclick = () => {
+  const ip = current.ip;
+  const copying = copyIp();
+  let blocked = 0;
+  for (const s of SITES) { const w = window.open(s.url(ip), '_blank'); if (w) { try { w.opener = null; } catch (e) { /* 已跳转 */ } } else blocked++; }
+  $('popup').textContent = blocked ? `浏览器拦截了 ${blocked} 个新标签。请允许本页弹出窗口，或逐个点下面的按钮。` : '';
+  copying.then(ok => {
+    $('popup').append(ok ? 'IP 已复制，在 Ping0 和 IPQualityScore 里直接粘贴即可。' : 'IP 没能自动复制，查 Ping0 和 IPQualityScore 前请先点「复制 IP」。');
+    $('popup').hidden = false;
+  });
+};
+
+$('form').onsubmit = e => {
+  e.preventDefault();
+  const r = parseInput($('ip').value);
+  $('err').hidden = !r.error; $('err').textContent = r.error || '';
+  $('ip').setAttribute('aria-invalid', !!r.error);
+  $('popup').hidden = $('saveMsg').hidden = true;
+  current = r.error ? null : r;
+  $('cur').hidden = !current;
+  let tip = '';
+  if (current) {
+    $('kind').textContent = r.range ? `识别为网段 ${r.range}，代表地址：` : '识别为单个 IP：';
+    $('curIp').textContent = r.ip;
+    if (r.range) tip = RANGE_TIP;
+    else if (r.ip.endsWith('.0')) tip = '以 .0 结尾的通常是网段地址。如果你要查整段，请在后面加上 /24。';
+    const key = r.range || r.ip;
+    if (key !== lastKey) { if (lastKey) { clearScore(); $('note').value = ''; } lastKey = key; }  // 换了 IP，旧评分不能沿用
+  }
+  $('tip').textContent = tip; $('tip').hidden = !tip;
+  renderSites(); renderScore();
+};
+
+/* ---------- 3. 评分 ----------
+   选项：[文字, 得分, 限制, 原因]；限制 care = 最高只能「谨慎」，drop = 直接「换 IP 或退款」 */
+const UNSURE = (what) => ['不确定', 0, 'care', what + '还没查清，补查后再决定。'];
+const QS = [
+  { id: 'type', q: 'IP 类型', hint: '看 ip.net.coffee。这一项最重要。', o: [
+    ['家庭住宅', 25], ['移动', 12, 'care', '移动 IP 多人共用出口，且经常变动，不是光纤宽带。'],
+    ['机房 Hosting', 0, 'drop', '机房 IP 分数再高也不能养支付/广告账号。'], UNSURE('IP 类型')] },
+  { id: 'asn', q: 'ASN 是本地家庭宽带运营商吗？', hint: '看检测结果里的 ASN / ISP 名称，是不是当地人装宽带用的公司。', o: [
+    ['是', 15], ['否', 0, 'care', 'ASN 不是本地家庭宽带运营商，可能不是真光纤宽带。'], UNSURE('ASN 归属')] },
+  { id: 'native', q: '是原生 IP 吗？', hint: '看 Ping0。', o: [
+    ['是', 15], ['否（广播 IP）', 0, 'care', '不是原生 IP，容易被平台识别为异地。'], UNSURE('是否原生')] },
+  { id: 'proxy', q: '有 Proxy / VPN 标记吗？', hint: '看 IPQualityScore。', o: [
+    ['没有', 10], ['有', 0, 'care', '已被标记为 Proxy/VPN。'], UNSURE('Proxy/VPN 标记')] },
+  { id: 'black', q: '黑名单命中几个？', hint: '看 ip.net.coffee。', o: [
+    ['0 个', 10], ['1–2 个', 4, 'care', '有黑名单命中，先弄清是哪一家、为什么。'],
+    ['3 个以上', 0, 'drop', '黑名单命中 3 个以上，说明被滥用过。'], UNSURE('黑名单')] },
+  { id: 'fraud', q: '欺诈分在哪个区间？', hint: '看 IPQualityScore 和 Scamalytics，按较高的那个选。', o: [
+    ['0–25', 10], ['26–50', 5], ['51–74', 2, 'care', '欺诈分偏高（51–74）。'],
+    ['75–100', 0, 'drop', '欺诈分达到 75 以上，属于高风险。'], UNSURE('欺诈分')] },
+  { id: 'geo', q: '注册地与广播地一致吗？', hint: '看 Ping0 或 ip.net.coffee 的归属信息，两地国家相同就算一致。', o: [
+    ['一致', 5], ['不一致', 0, 'care', '注册地与广播地不一致。'], UNSURE('注册地与广播地')] },
+  { id: 'own', q: '独享并且长期固定吗？', hint: '共享人数看 Ping0；是否固定问卖家，最好留下文字承诺。', o: [
+    ['独享且固定', 10], ['只满足一项', 4, 'care', '独享和固定只满足一项。'],
+    ['都不满足', 0, 'care', '共享且会变动，不适合长期使用。'], UNSURE('是否独享固定')] }
+];
+const KEEP = '可保留养号', CARE = '谨慎', DROP = '换 IP 或退款';
+const CLS = { [KEEP]: 'keep', [CARE]: 'care', [DROP]: 'drop' };
+
+for (const q of QS) {
+  const f = el('fieldset'), opts = el('div', 'opts');
+  q.o.forEach((o, i) => {
+    const l = el('label'), r = el('input');
+    r.type = 'radio'; r.name = q.id; r.value = i;
+    l.append(r, o[0]); opts.append(l);
+  });
+  f.append(el('legend', '', q.q), el('p', 'hint', q.hint), opts);
+  $('qs').append(f);
+}
+
+function evaluate(ans) {
+  const picked = QS.map(q => ans[q.id] == null ? null : q.o[ans[q.id]]);
+  const left = picked.filter(o => !o).length;
+  const score = picked.reduce((s, o) => s + (o ? o[1] : 0), 0);
+  const drops = picked.filter(o => o && o[2] === 'drop').map(o => o[3]);
+  const cares = picked.filter(o => o && o[2] === 'care').map(o => o[3]);
+  // 「不确定」不等于不合格：补查后还有机会到 60 分的，先判「谨慎」
+  const best = score + picked.reduce((s, o, i) => s + (o && o[0] === '不确定' ? QS[i].o[0][1] : 0), 0);
+  let verdict = '';
+  if (drops.length) verdict = DROP;                       // 命中红线，不用等选完
+  else if (!left) verdict = best < 60 ? DROP : (score < 80 || cares.length) ? CARE : KEEP;
+  return { score, left, verdict, reasons: [...drops, ...cares] };
+}
+function answers() {
+  const a = {};
+  for (const q of QS) { const r = document.querySelector(`input[name=${q.id}]:checked`); if (r) a[q.id] = +r.value; }
+  return a;
+}
+function renderScore() {
+  const r = evaluate(answers());
+  $('num').textContent = r.score;
+  $('verdict').textContent = [r.verdict, r.left ? `还有 ${r.left} 项没选` : ''].filter(Boolean).join('，');
+  $('score').className = 'score ' + (CLS[r.verdict] || '');
+  const why = r.reasons.slice();
+  if (r.verdict === KEEP) why.push('四条标准都满足：真光纤宽带、原生、独享、长期固定。建议每月复测一次。');
+  if (r.verdict && current && current.range) why.push(RANGE_TIP + '。');
+  $('why').replaceChildren(...why.map(t => el('li', '', t)));
+}
+function clearScore() { document.querySelectorAll('#qs input').forEach(i => i.checked = false); }
+$('qs').onchange = renderScore;
+$('reset').onclick = () => { clearScore(); renderScore(); };
+
+/* ---------- 4. 记录 ---------- */
+const KEY = 'ip-purity-records-v1';
+function load() {
+  try { const a = JSON.parse(localStorage.getItem(KEY)); return Array.isArray(a) ? a.filter(x => x && x.id && x.ip) : []; }
+  catch (e) { return []; }
+}
+function store(a) { try { localStorage.setItem(KEY, JSON.stringify(a)); return true; } catch (e) { return false; } }
+function say(text, ok) { $('saveMsg').textContent = text; $('saveMsg').className = 'msg ' + (ok ? 'warn' : 'err'); $('saveMsg').hidden = false; }
+
+function renderList() {
+  const a = load();
+  $('empty').hidden = a.length > 0;
+  $('list').replaceChildren(...a.map(r => {
+    const li = el('li'), del = el('button', 'plain', '删除');
+    del.type = 'button'; del.setAttribute('aria-label', '删除 ' + r.ip + ' 的记录');
+    del.onclick = () => {
+      if (!confirm(`删除 ${r.ip}（${r.date}）这条记录？删除后不能恢复。`)) return;
+      if (!store(load().filter(x => x.id !== r.id))) say('删除失败：浏览器不允许修改本地数据。');
+      renderList();
+    };
+    li.append(el('strong', '', r.ip), el('span', 'tag ' + (CLS[r.verdict] || ''), `${r.score} 分`),
+      el('span', 'meta', r.date + (r.range ? `，网段 ${r.range} 的代表地址` : '')), el('span', 'tag', r.verdict));
+    if (r.note) li.append(el('p', 'note', r.note));
+    li.append(del);
+    return li;
+  }));
+}
+$('save').onclick = () => {
+  if (!current) return say('还没有识别 IP。请先在第 1 步输入并点「识别」。');
+  const r = evaluate(answers());
+  if (r.left) return say(`评分表还有 ${r.left} 项没选。查不到的可以选「不确定」。`);
+  const d = new Date(), z = n => String(n).padStart(2, '0');
+  const rec = { id: d.getTime() + '-' + Math.random().toString(36).slice(2, 8), ip: current.ip, range: current.range,
+    date: `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())} ${z(d.getHours())}:${z(d.getMinutes())}`,
+    score: r.score, verdict: r.verdict, note: $('note').value.trim() };
+  if (!store([rec, ...load()])) return say('保存失败：浏览器不允许本地存储。请关闭无痕模式，或换 Chrome、Edge、Safari 打开。');
+  $('note').value = ''; say(`已保存 ${rec.ip}，${rec.score} 分。`, true); renderList();
+};
+addEventListener('storage', renderList);
+
+renderSites(); renderScore(); renderList();
+</script>
+</body>
+</html>
